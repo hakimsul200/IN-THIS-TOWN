@@ -1,0 +1,3 @@
+#!/bin/sh
+# Lets the engine call "blender -b --python script -- args" while Blender is really the pip package `bpy`.
+exec python "$(dirname "$0")/bpyrun.py" "$@"

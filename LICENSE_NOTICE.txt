@@ -1,0 +1,14 @@
+COPYRIGHT NOTICE
+
+Copyright (c) 2026. All rights reserved.
+
+This repository (the "Roblox Video Studio" configuration: the Telegram bot, the GitHub Actions workflows, the
+chunked-render pipeline, the story.json checker, the word-timing and audio-mix code, the added world-building
+library in engine/bounce/render/setlib, and all documentation written for it) may not be copied, republished,
+redistributed, or used to run a video service by anyone other than the owner without the owner's written
+permission. Forking this repository to your own account to read it is the only use that GitHub itself allows.
+
+Third-party parts keep their own licenses (see THIRD_PARTY_NOTICES.txt). Those licenses apply to those parts only.
+
+This project is not affiliated with, endorsed by, or sponsored by Roblox Corporation. "Roblox" is a trademark of
+Roblox Corporation.
