@@ -1,0 +1,40 @@
+name: setup-studio
+description: Install everything the renderer needs (same versions the zip was tested with) and unpack the engine
+inputs:
+  render:
+    description: "true = install Blender (bpy) and the graphics libraries; false = only ffmpeg (joining step)"
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+    - name: ffmpeg
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y --no-install-recommends ffmpeg
+    - name: Graphics libraries and fonts
+      if: ${{ inputs.render == 'true' }}
+      shell: bash
+      run: sudo apt-get install -y --no-install-recommends fonts-liberation fonts-dejavu-core libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 libosmesa6 libxi6 libxrender1 libxkbcommon0 libsm6
+    - name: Cache pip downloads
+      if: ${{ inputs.render == 'true' }}
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: pip-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+    - name: Python packages
+      if: ${{ inputs.render == 'true' }}
+      shell: bash
+      run: pip install -r requirements.txt
+    - name: Get the engine (public Town Story Engine at a fixed commit + our changes)
+      if: ${{ inputs.render == 'true' }}
+      shell: bash
+      run: |
+        python ci/get_engine.py
+        echo "STUDIO_ENGINE=$GITHUB_WORKSPACE/engine" >> "$GITHUB_ENV"
+        echo "BLENDER=$GITHUB_WORKSPACE/ci/blender_shim/blender" >> "$GITHUB_ENV"
+        echo "PYTHONUNBUFFERED=1" >> "$GITHUB_ENV"
+        chmod +x ci/blender_shim/blender
