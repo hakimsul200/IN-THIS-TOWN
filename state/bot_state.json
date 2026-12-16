@@ -1,12 +1,10 @@
 {
- "offset": 161346454,
+ "offset": 161346455,
  "chat": 6782014715,
- "voice": {
-  "file_id": "BQACAgQAAxkBAAMUayLDpz-p8ahQRN9KkeOHsbDIr9EAApMfAALxjxlRSNdzTfzLgQg9BA"
- },
+ "voice": null,
  "story": null,
- "job": null,
+ "job": "j261216170027",
  "run_id": null,
- "started": 1797164581.3324587,
+ "started": 1797440428.6971006,
  "milestones": []
 }
