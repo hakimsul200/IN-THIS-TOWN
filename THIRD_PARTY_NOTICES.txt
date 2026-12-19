@@ -1,25 +1,6 @@
-THIRD-PARTY NOTICES
-
-1. Town Story Engine (the Blender renderer, planner, characters and tools; downloaded at render time from
-   https://github.com/CocajolaOffical/town-story-engine, with our changes in engine_overlay/)
-   MIT License. Copyright (c) 2026 Town Story Engine contributors.
-   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
-   documentation files, to deal in the software without restriction, including without limitation the rights to use,
-   copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the software, subject to the
-   following conditions: the above copyright notice and this permission notice shall be included in all copies or
-   substantial portions of the software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
-   Its own notes: engine/README.md. Ground textures: ambientCG (CC0). Fonts Fredoka and Montserrat: SIL Open Font
-   License.
-
-2. roblox-shorts / AST Roblox Shorts skill (ideas used for the plan check, resumable 10-second pieces and the
-   voice-first timing)
-   MIT License. Copyright (c) 2026 Mr omi (original roblox-shorts / claude-animated-shorts kit);
-   Copyright (c) 2026 Abhijeet Tomar, Grow With AST (changes and the AST edition).
-
-3. Roboto Slab Bold (caption font, engine/assets/fonts/RobotoSlab-Bold.otf)
-   Apache License 2.0. Copyright Christian Robertson / Google.
-
-4. Blender (the `bpy` Python package, installed at render time) - GPL v3 / Blender license. Installed from PyPI by
-   the workflow, not redistributed in this repository.
-
-5. FFmpeg (installed at render time from the Ubuntu package archive).
+Remotion (@remotion/*) – Remotion License – https://www.remotion.pro/license
+three.js, @react-three/fiber, React – MIT
+faster-whisper / CTranslate2 – MIT; Whisper model weights (OpenAI) – MIT
+FFmpeg – LGPL/GPL (sistem paketi, runner'da kurulur)
+Montserrat (Julieta Ulanovsky ve ekip) ve Cairo (Mohamed Gaber, Accademia di Belle Arti di Urbino) yazı tipleri – SIL Open Font License 1.1 (fontsource paketleri)
+assets/music/roblox-story-bg.mp3 – eski depodan alınan müzik; kullanım hakkı sana aittir

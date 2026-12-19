@@ -1,0 +1,11 @@
+Eski sistemden kalanlar (yeni sistem bunları kullanmaz; silmek isteğe bağlı):
+
+bot/                      (yerine tgbot/ geldi)
+ci/                       (yerine pipeline/ geldi)
+engine_overlay/
+assets/test/
+state/bot_state.json      (yeni durum dosyası: state/tgbot_state.json)
+tests/fakes.py  tests/test_align.py  tests/test_bot.py  tests/test_ci_scripts.py  tests/test_pipeline_scripts.py  tests/test_validate.py
+docs/CULTURES.md  docs/SETS.md  docs/STORY_JSON.md
+
+Silme: dosya/klasörü aç → sağ üstte ⋯ → Delete (klasörü silmek için içindeki dosyaları tek tek silmek gerekir; istersen eski depoyu hiç silmeden bırak).

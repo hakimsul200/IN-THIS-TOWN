@@ -1,0 +1,17 @@
+{
+  "_help": "Altyazi ayarlari. top_pct = yazinin ORTASININ kadrajin ustunden uzakligi (yuzde). Referans ekran goruntusune gore ayarlandi (~%17.6).",
+  "font_family": "CapFont",
+  "size_pct_of_width": 5.8,
+  "top_pct": 17.6,
+  "color": "#ffffff",
+  "outline_color": "#000000",
+  "outline_px_at_720": 3,
+  "shadow_px_at_720": 3,
+  "max_width_pct": 88,
+  "italic": true,
+  "weight": 800,
+  "letter_spacing_em": 0,
+  "max_words_per_caption": 3,
+  "max_chars_per_caption": 24,
+  "strip_punctuation": true
+}

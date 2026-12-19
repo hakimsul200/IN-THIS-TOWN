@@ -1,28 +1,16 @@
-# Roblox Video Studio
+# IN THIS TOWN – blok hikaye video fabrikası
 
-Send a voice recording (MP3) and a `story.json` to your Telegram bot. GitHub draws the video in the cloud,
-in 5-second pieces on up to 20 machines at once, joins the pieces, mixes the sound, and sends you a download link.
+Telegram'a **ses kaydı (MP3)** + **story.json** gönder → GitHub Actions (20 makine) videoyu çizer → Telegram'a **indirme linki** gelir.
 
-* 1080p, 30 fps, never shrunk (the video is delivered as a link, not as a Telegram upload)
-* captions: white, uppercase, one word at a time, exactly the words of your script
-* sound: your voice 80 %, the music (`assets/music/roblox-story-bg.mp3`) 20 %, music played 1.5x faster and looped
-  from the start if the video is longer; no sound effects (they stay off unless you turn them on)
-* languages: Turkish and English (any Latin-alphabet script with the usual letters works for captions)
-* worlds: 73 places (street families, house fronts, nature, 15 world / culture places, monster and fantasy places,
-  12 interiors, plus the engine's original school/park/home sets) - see `docs/SETS.md` and `docs/CULTURES.md`
+- Görüntü: blok karakterli 3D stil (Remotion + three.js, ekran kartı gerekmez), **2K (1440×2560) 60 fps**
+- Her **0,5–1 sn'de bir sahne** değişir; kamera hiç durmaz; senaryoda bir nesne söylenince o kelimede kamera o nesneyi gösterir
+- Altyazı: seste ne söylendiyse o, **hepsi BÜYÜK HARF**, hep aynı font (Montserrat ExtraBold Italic; Arapça için Cairo), beyaz, siyah kenarlıklı, kadrajın ~%17,6 üstünde
+- Ses: senin sesin %80, müzik %20 (müzik 1,5× hızlı, gerekirse başa sarar, sonda kısılır)
+- Video yalnızca **link** olarak gelir; ilk indirmeden 24 saat sonra otomatik silinir (hiç indirilmezse 10 gün)
+- Bot komutları: /start /status /test /cancel /clear /devam /log
 
-Start here: **SETUP.md** (step by step). The story format is in **docs/STORY_JSON.md**.
-
-## What is in the box
-
-| folder | what it does |
-|---|---|
-| `.github/workflows/bot.yml` | listens to Telegram for ~4.5 minutes per run; cron-job.org wakes it every 2 minutes |
-| `.github/workflows/render.yml` | prepare -> render chunks (matrix, up to 20 at once) -> join -> publish link |
-| `bot/` | Telegram bot (commands, state, messages) - standard library only |
-| `ci/` | story check, word timing, chunk planning, chunk drawing, joining, audio mix, release, notifications |
-| `engine_overlay/` | our changed and added engine files; `ci/get_engine.py` downloads the public engine and applies them |
-| `assets/` | the music file and the built-in test story |
-| `tests/` | the tests that were run before this zip was made (see TESTED.md) |
-
-Read `TESTED.md` for exactly what was tested here and what is tried for the first time on your GitHub.
+Klasörler
+- `.github/` iş akışları (bot.yml, render.yml) ve kurulum eylemi
+- `tgbot/` Telegram botu · `pipeline/` ses hizalama, sahne planı, birleştirme, link
+- `studio/` Remotion çizici (`studio/src/story/` hikaye motoru, `studio/config/` altyazı ve kalite ayarları)
+- `docs/STORY_FORMAT.md` story.json biçimi · `SETUP.md` kurulum · `TESTED.md` neyin denendiği

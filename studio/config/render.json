@@ -1,0 +1,11 @@
+{
+  "_help": "final = tam kalite (2K 60 fps). test = /test komutu icin kucuk ve hizli.",
+  "final": { "width": 1440, "height": 2560, "fps": 60, "samples": 2, "crf": 17 },
+  "test": { "width": 540, "height": 960, "fps": 30, "samples": 0, "crf": 22 },
+  "max_chunks": 20,
+  "min_frames_per_chunk": 90,
+  "tail_seconds": 0.8,
+  "shot_min_seconds": 0.5,
+  "shot_max_seconds": 1.0,
+  "music": { "file": "assets/music/roblox-story-bg.mp3", "speed": 1.5, "volume": 0.2, "voice_volume": 0.8 }
+}

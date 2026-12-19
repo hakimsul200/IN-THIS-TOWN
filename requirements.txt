@@ -1,7 +1,1 @@
-bpy==5.0.0
-numpy
-scipy
-pillow
-opencv-python-headless
-soundfile
-fonttools
+faster-whisper==1.1.1
