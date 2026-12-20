@@ -12,17 +12,7 @@ def main():
     chat = sys.argv[2]
     if not prep.get("ok"):
         errs = "\n".join(f"• {e}" for e in prep.get("errors", [])[:10])
-        say(chat, f"❌ story.json çizilemiyor:\n{errs}\n\nDüzeltilmiş JSON'u ve sesi yeniden gönder.")
-    else:
-        mins = int(prep["seconds"] // 60), int(prep["seconds"] % 60)
-        txt = (f"🎬 Çizim başladı.\n🎞 {prep['frames']} kare, {len(prep['chunks'])} parça ({prep['width']}×{prep['height']}, {prep['fps']} fps)\n"
-               f"🕐 Video süresi: {mins[0]}:{mins[1]:02d} • {prep['shots']} sahne (en kısa {prep['shot_min']:.2f} sn, en uzun {prep['shot_max']:.2f} sn)\n"
-               "⏳ Süre tahmini ilk parça bitince gelecek.\n\nTelegram'ı kapatabilirsin; bitince link gelecek. Durum için /status.")
-        if prep.get("fixes"):
-            txt += f"\n\nℹ️ story.json'da {prep['fixes']} küçük sorun otomatik düzeltildi (çizim durmaz)."
-        if prep.get("has_voice") and prep["script_words"] and prep["words"] < 0.7 * prep["script_words"]:
-            txt += "\n\n⚠️ Seste senaryodan epey az kelime var; altyazı seste duyulana göre yazılacak."
-        say(chat, txt)
+        say(chat, f"❌ story.json çizilemiyor:\n{errs}")
     out = os.environ.get("GITHUB_OUTPUT")
     if out:
         with open(out, "a") as f:

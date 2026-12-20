@@ -203,6 +203,40 @@ class BotTests(unittest.TestCase):
         self.assertIn("13.03.2027", b.tg.sent[-1])
         M.TOKEN_EXPIRES = ""
 
+    def _failed_run(self, b, prepare_failed=False):
+        b.on_message(self.msg(text="/test"))
+        b.gh.runs = lambda *a: [{"id": 5, "status": "completed", "conclusion": "failure"}]
+        b.gh.run_jobs = lambda *a: [{"name": "prepare", "conclusion": "failure" if prepare_failed else "success"}, {"name": "render (1)", "conclusion": "failure"}]
+        calls = []
+        b.gh.rerun_failed = lambda *a: calls.append(1) or True
+        return calls
+
+    def test_failed_render_is_retried_silently_twice_then_one_short_message(self):
+        b = self.make()
+        calls = self._failed_run(b)
+        sent = len(b.tg.sent)
+        b.babysit(); b.babysit()
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(b.tg.sent), sent)  # not a word while retrying
+        b.babysit()
+        self.assertEqual(len(calls), 2)
+        self.assertIn("çizilemedi", b.tg.sent[-1])
+        self.assertEqual(len(b.tg.sent), sent + 1)
+        self.assertIsNone(b.st.d["job"])
+
+    def test_unusable_story_is_not_retried(self):
+        b = self.make()
+        calls = self._failed_run(b, prepare_failed=True)
+        sent = len(b.tg.sent)
+        b.babysit()
+        self.assertEqual(calls, [])
+        self.assertEqual(len(b.tg.sent), sent)
+
+    def test_start_message_is_one_short_line(self):
+        b = self.make()
+        b.on_message(self.msg(text="/test"))
+        self.assertEqual(b.tg.sent[-1].strip(), "🎬 Çizim başladı.")
+
     def test_cleanup_24h_after_first_download(self):
         import bot as B
         b = self.make()

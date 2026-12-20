@@ -1,5 +1,6 @@
 # Kurulum (eski depoyu ezerek)
 
+0. **`.github` klasörü sürükle-bırak ile yüklenmez** (GitHub web yüklemesi nokta ile başlayan klasörleri atlar). Üç dosyayı elle yapıştır: GitHub'da `.github/workflows/bot.yml` → kalem (Edit) → hepsini seç, sil → `bot.yml` içeriğini yapıştır → Commit. Aynısını `render.yml` ve `.github/actions/setup/action.yml` (içerik: `setup-action.yml`) için yap. Bunu yapmazsan eski sistem çalışmaya devam eder.
 1. Zip'i aç. İçindeki **tüm dosya ve klasörleri** (`.github` dahil) GitHub'da deponun ana sayfasında **Add file → Upload files** ile sürükle, commit et. Aynı isimli dosyaların üstüne yazar.
    (Dosya sayısı 100'ün altında; GitHub web yüklemesi bunu kaldırır.)
 2. `SIL.txt` içindeki eski klasörleri/dosyaları sil (zorunlu değil: çalışmaya engel olmazlar, sadece çöp). Silmek için dosyayı aç → ⋯ → Delete.

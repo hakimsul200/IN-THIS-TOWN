@@ -195,6 +195,35 @@ class Bot:
                 return "voice", d["file_id"], d.get("file_size", 0)
         return None, None, 0
 
+    # ---------------------------------------------------------------- silent self-repair
+    def babysit(self):
+        """a finished-but-failed render is retried twice without a word; only after that one short message"""
+        j = self.st.d.get("job")
+        rid = self._run() if j else None
+        if not rid:
+            return
+        r = next((x for x in self.gh.runs(self.g, self.repo, RENDER, 5) if x["id"] == rid), None)
+        if not r or r.get("status") != "completed":
+            return
+        concl = r.get("conclusion")
+        if concl == "success" or concl == "cancelled":
+            self.st.d["job"] = None
+            self.st.dirty = True
+            return
+        _, jobs = self._jobs()
+        if any(x["name"] == "prepare" and x.get("conclusion") == "failure" for x in jobs):
+            self.st.d["job"] = None  # unusable story: the bot already told why, retrying cannot help
+            self.st.dirty = True
+            return
+        n = j.get("retries", 0)
+        if n < 2 and self.gh.rerun_failed(self.g, self.repo, rid):
+            j["retries"] = n + 1
+        else:
+            if self.st.d.get("chat"):
+                self.say(self.st.d["chat"], M.GAVE_UP)
+            self.st.d["job"] = None
+        self.st.dirty = True
+
     # ---------------------------------------------------------------- housekeeping
     def cleanup(self):
         """delete a finished video 24 h after its first download (or 10 days if nobody ever took it)"""
@@ -217,10 +246,15 @@ class Bot:
     def run(self, seconds):
         end = _now() + seconds
         self.cleanup()
+        self.babysit()
         if self.st.dirty:
             self.st.push()
             self.st.dirty = False
+        last_check = _now()
         while _now() < end:
+            if _now() - last_check > 60:
+                last_check = _now()
+                self.babysit()
             ups = self.tg.updates(self.t, self.st.d["offset"], wait=int(max(1, min(25, end - _now()))))
             for u in ups:
                 self.st.d["offset"] = u["update_id"] + 1

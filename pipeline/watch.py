@@ -23,7 +23,7 @@ def ts(s):
 def main():
     chat, every = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 60
     repo, run = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"]
-    sent, eta_sent = set(), False
+    sent = set()
     t_end = time.time() + 340 * 60
     while time.time() < t_end:
         time.sleep(every)
@@ -36,12 +36,6 @@ def main():
             continue
         done = [j for j in chunks if j.get("conclusion") == "success"]
         pct = int(len(done) / len(chunks) * 100)
-        if done and not eta_sent:
-            eta_sent = True
-            secs = max(j["completed_at"] and ts(j["completed_at"]) - ts(j["started_at"]) for j in done)
-            waves = math.ceil(len(chunks) / 20)
-            left = secs * max(0, waves - 1) + secs * 0.5 + 240
-            say(chat, f"⏳ İlk parça {secs / 60:.0f} dk'da bitti. Tahmini kalan süre: ~{max(5, left / 60):.0f} dk (birleştirme dahil).")
         for p in (25, 50, 75):
             if pct >= p and p not in sent:
                 sent.add(p)

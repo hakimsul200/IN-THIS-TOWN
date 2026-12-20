@@ -19,7 +19,8 @@ CLEARED = "🧹 Bekleyen dosyalar ve sıra silindi."
 CANCELLED = "🛑 Çizim durduruldu."
 NOTHING_TO_RESUME = "Sürdürülecek takılmış bir iş yok."
 RESUMED = "🔁 Takılan parçalar yeniden başlatıldı."
-STARTING = "🎬 Çizim başlıyor.\n⏳ Tahmini süre hesaplanıyor…"
+STARTING = "🎬 Çizim başladı."
+GAVE_UP = "❌ Video çizilemedi. /devam yaz, olmazsa /log."
 
 
 def wrap(text):
