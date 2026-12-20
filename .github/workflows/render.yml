@@ -90,6 +90,10 @@ jobs:
             if node render-chunk.mjs --timeline ../work/timeline.json --a "$A" --b "$B" --crf "$CRF" --concurrency 2 --out ../work/chunks/chunk_$(printf %04d ${{ matrix.chunk }}).mp4; then ok=1; break; fi
             echo "attempt $try failed, retrying"; sleep 20
           done
+          if [ "$ok" != 1 ]; then
+            echo "Error: chunk ${{ matrix.chunk }} could not be drawn. Missing Chrome libraries (if any):"
+            for c in $(find node_modules/.remotion -type f -name 'chrome-headless-shell' 2>/dev/null | head -1); do ldd "$c" | grep "not found" || echo "none missing"; done
+          fi
           [ "$ok" = 1 ]
       - uses: actions/upload-artifact@v4
         with:
