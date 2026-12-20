@@ -1,9 +1,12 @@
 name: setup-studio
-description: Install everything the renderer needs (same versions the zip was tested with) and unpack the engine
+description: Python, Node, ffmpeg and (for drawing) the Chrome libraries and npm packages
 inputs:
   render:
-    description: "true = install Blender (bpy) and the graphics libraries; false = only ffmpeg (joining step)"
+    description: "true = install Node, Chrome libraries and the npm packages (drawing a chunk); false = only ffmpeg + python"
     default: "true"
+  whisper:
+    description: "true = install faster-whisper and cache its model (the prepare job)"
+    default: "false"
 runs:
   using: composite
   steps:
@@ -15,26 +18,34 @@ runs:
       run: |
         sudo apt-get update -qq
         sudo apt-get install -y --no-install-recommends ffmpeg
-    - name: Graphics libraries and fonts
+    - name: Whisper (speech to word times)
+      if: ${{ inputs.whisper == 'true' }}
+      shell: bash
+      run: pip install -r requirements.txt
+    - name: Cache the Whisper model
+      if: ${{ inputs.whisper == 'true' }}
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/huggingface
+        key: whisper-medium-v1
+    - uses: actions/setup-node@v4
+      if: ${{ inputs.render == 'true' }}
+      with:
+        node-version: "20"
+        cache: npm
+        cache-dependency-path: studio/package-lock.json
+    - name: Chrome libraries
       if: ${{ inputs.render == 'true' }}
       shell: bash
-      run: sudo apt-get install -y --no-install-recommends fonts-liberation fonts-dejavu-core libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 libosmesa6 libxi6 libxrender1 libxkbcommon0 libsm6
-    - name: Cache pip downloads
+      run: sudo apt-get install -y --no-install-recommends libnss3 libdbus-1-3 libatk1.0-0t64 libatk-bridge2.0-0t64 libgbm1 libasound2t64 libxrandr2 libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1 libpango-1.0-0 libcairo2 libcups2t64 fonts-dejavu-core
+    - name: npm packages
+      if: ${{ inputs.render == 'true' }}
+      shell: bash
+      working-directory: studio
+      run: npm ci || npm install
+    - name: Cache Chrome (downloaded by Remotion)
       if: ${{ inputs.render == 'true' }}
       uses: actions/cache@v4
       with:
-        path: ~/.cache/pip
-        key: pip-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
-    - name: Python packages
-      if: ${{ inputs.render == 'true' }}
-      shell: bash
-      run: pip install -r requirements.txt
-    - name: Get the engine (public Town Story Engine at a fixed commit + our changes)
-      if: ${{ inputs.render == 'true' }}
-      shell: bash
-      run: |
-        python ci/get_engine.py
-        echo "STUDIO_ENGINE=$GITHUB_WORKSPACE/engine" >> "$GITHUB_ENV"
-        echo "BLENDER=$GITHUB_WORKSPACE/ci/blender_shim/blender" >> "$GITHUB_ENV"
-        echo "PYTHONUNBUFFERED=1" >> "$GITHUB_ENV"
-        chmod +x ci/blender_shim/blender
+        path: studio/node_modules/.remotion
+        key: remotion-chrome-${{ hashFiles('studio/package-lock.json') }}
