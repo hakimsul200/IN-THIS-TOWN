@@ -1,1 +1,16 @@
-{}
+{
+ "offset": 0,
+ "chat": null,
+ "voice": null,
+ "story": null,
+ "job": null,
+ "releases": {
+  "video-j261217124951": {
+   "seen": 1797744819.4104087
+  },
+  "video-j261216170027": {
+   "seen": 1797744819.4104164
+  }
+ },
+ "last_error": ""
+}
