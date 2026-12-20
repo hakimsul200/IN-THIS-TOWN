@@ -3,6 +3,7 @@
 Runs for a few minutes per GitHub Actions run (cron-job.org wakes it every couple of minutes). Needs:
 TELEGRAM_TOKEN, GH_TOKEN (the workflow's GITHUB_TOKEN), GITHUB_REPOSITORY, optional TOKEN_EXPIRES, TELEGRAM_CHAT_ID (lock to one chat).
 """
+import html
 import os
 import sys
 import time
@@ -100,15 +101,22 @@ class Bot:
         self.say(chat, M.NOTHING_TO_RESUME)
 
     def cmd_log(self, chat):
-        rid, jobs = self._jobs()
-        bad = [x for x in jobs if x.get("conclusion") in ("failure", "cancelled")]
+        err = self.st.d.get("last_error")
+        if not err:
+            return self.say(chat, "Kayıtlı bir hata yok.")
+        self.say(chat, "🔎 <b>Son hata</b>\n<pre>" + html.escape(err[:1500]) + "</pre>")
+
+    def _capture_error(self, rid, jobs):
+        """name the failed job and step and keep the last error lines of its log (shown by /log)"""
+        bad = [x for x in jobs if x.get("conclusion") == "failure"]
         if not bad:
-            return self.say(chat, self.st.d.get("last_error") or "Kayıtlı bir hata yok.")
-        lines = []
-        for x in bad[:4]:
-            step = next((s["name"] for s in x.get("steps", []) if s.get("conclusion") == "failure"), "?")
-            lines.append(f"• {x['name']}: {step}")
-        self.say(chat, "Son hata:\n" + "\n".join(lines))
+            return
+        x = next((b for b in bad if b["name"].startswith("render (")), bad[0])
+        step = next((s["name"] for s in x.get("steps", []) if s.get("conclusion") == "failure"), "?")
+        lines = [l.split("Z ", 1)[-1].strip() for l in self.gh.job_log(self.g, self.repo, x.get("id", 0)).splitlines()]
+        hits = [l for l in lines if l and ("rror" in l or "ailed" in l or "annot" in l or "not found" in l or "issing" in l)]
+        tail = (hits or [l for l in lines if l])[-8:]
+        self.st.d["last_error"] = f"{x['name']} › {step}\n" + "\n".join(l[:220] for l in tail)
 
     def cmd_test(self, chat):
         if self._busy():
@@ -210,7 +218,12 @@ class Bot:
             self.st.d["job"] = None
             self.st.dirty = True
             return
+        if rid in self.st.d.setdefault("reported", []):
+            self.st.d["job"] = None
+            self.st.dirty = True
+            return
         _, jobs = self._jobs()
+        self._capture_error(rid, jobs)
         if any(x["name"] == "prepare" and x.get("conclusion") == "failure" for x in jobs):
             self.st.d["job"] = None  # unusable story: the bot already told why, retrying cannot help
             self.st.dirty = True
@@ -219,9 +232,11 @@ class Bot:
         if n < 2 and self.gh.rerun_failed(self.g, self.repo, rid):
             j["retries"] = n + 1
         else:
+            self.st.d["reported"] = (self.st.d.get("reported", []) + [rid])[-20:]
+            self.st.d["job"] = None
+            self.st.push()  # on the server before the message goes out, so no second bot run repeats it
             if self.st.d.get("chat"):
                 self.say(self.st.d["chat"], M.GAVE_UP)
-            self.st.d["job"] = None
         self.st.dirty = True
 
     # ---------------------------------------------------------------- housekeeping

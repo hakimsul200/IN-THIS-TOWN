@@ -3,6 +3,17 @@ import json
 import urllib.error
 import urllib.request
 
+
+class _NoAuthRedirect(urllib.request.HTTPRedirectHandler):
+    """the log download redirects to a signed storage URL; our token must not go along"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            new.headers.pop("Authorization", None)
+            new.unredirected_hdrs.pop("Authorization", None)
+        return new
+
 API = "https://api.github.com"
 
 
@@ -60,3 +71,12 @@ def delete_release(token, repo, rel):
     call(token, "DELETE", f"/repos/{repo}/releases/{rel['id']}")
     if rel.get("tag_name"):
         call(token, "DELETE", f"/repos/{repo}/git/refs/tags/{rel['tag_name']}")
+
+
+def job_log(token, repo, job_id, max_bytes=400000):
+    req = urllib.request.Request(f"{API}/repos/{repo}/actions/jobs/{job_id}/logs", headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.build_opener(_NoAuthRedirect).open(req, timeout=40) as r:
+            return r.read(max_bytes * 4).decode("utf-8", "replace")[-max_bytes:]
+    except Exception:  # noqa: BLE001
+        return ""

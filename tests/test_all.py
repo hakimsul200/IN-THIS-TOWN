@@ -146,6 +146,9 @@ class FakeGH:
     def rerun_failed(self, *a):
         return True
 
+    def job_log(self, *a):
+        return "2026-12-20T08:44:01.1Z npm ok\n2026-12-20T08:44:02.2Z Error: Failed to launch the browser process! No usable sandbox!\n2026-12-20T08:44:02.3Z exit 1"
+
     def releases(self, *a):
         return self.rels
 
@@ -206,7 +209,7 @@ class BotTests(unittest.TestCase):
     def _failed_run(self, b, prepare_failed=False):
         b.on_message(self.msg(text="/test"))
         b.gh.runs = lambda *a: [{"id": 5, "status": "completed", "conclusion": "failure"}]
-        b.gh.run_jobs = lambda *a: [{"name": "prepare", "conclusion": "failure" if prepare_failed else "success"}, {"name": "render (1)", "conclusion": "failure"}]
+        b.gh.run_jobs = lambda *a: [{"id": 1, "name": "prepare", "conclusion": "failure" if prepare_failed else "success", "steps": []}, {"id": 2, "name": "render (1)", "conclusion": "failure", "steps": [{"name": "Draw chunk 1", "conclusion": "failure"}]}]
         calls = []
         b.gh.rerun_failed = lambda *a: calls.append(1) or True
         return calls
@@ -223,6 +226,20 @@ class BotTests(unittest.TestCase):
         self.assertIn("çizilemedi", b.tg.sent[-1])
         self.assertEqual(len(b.tg.sent), sent + 1)
         self.assertIsNone(b.st.d["job"])
+
+    def test_log_command_shows_the_real_reason_and_report_is_never_repeated(self):
+        b = self.make()
+        self._failed_run(b)
+        for _ in range(3):
+            b.babysit()
+        self.assertIn("No usable sandbox", b.st.d["last_error"])
+        self.assertIn("Draw chunk 1", b.st.d["last_error"])
+        b.on_message(self.msg(text="/log"))
+        self.assertIn("No usable sandbox", b.tg.sent[-1])
+        n = len(b.tg.sent)
+        b.st.d["job"] = {"id": "jx", "t": 0, "run_id": 5, "retries": 2}  # stale state coming back
+        b.babysit()
+        self.assertEqual(len(b.tg.sent), n)  # same run: no second "çizilemedi"
 
     def test_unusable_story_is_not_retried(self):
         b = self.make()
