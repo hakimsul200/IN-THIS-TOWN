@@ -17,8 +17,6 @@ on:
         default: ""
       story_file_id:
         default: ""
-      story_text:
-        default: ""
 
 permissions:
   contents: write
@@ -28,10 +26,7 @@ env:
   TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
   TOKEN_EXPIRES: ${{ vars.TOKEN_EXPIRES }}
   GH_TOKEN: ${{ github.token }}
-  STUDIO_FPS: "30"
-  STUDIO_RES: ${{ inputs.test == 'true' && '540x960' || '1080x1920' }}
-  STUDIO_SAMPLES: ${{ inputs.test == 'true' && '6' || '12' }}
-  STUDIO_CHUNK_SECONDS: "5"
+  IN_CHAT: ${{ inputs.chat }}
 
 jobs:
   prepare:
@@ -39,32 +34,32 @@ jobs:
     timeout-minutes: 60
     outputs:
       matrix: ${{ steps.announce.outputs.matrix }}
-      minutes: ${{ steps.announce.outputs.minutes }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        with:
+          render: "false"
+          whisper: "true"
       - name: Get story.json and the voice
         env:
           IN_TEST: ${{ inputs.test }}
           IN_VOICE: ${{ inputs.voice_file_id }}
           IN_STORY: ${{ inputs.story_file_id }}
-          IN_TEXT: ${{ inputs.story_text }}
-        run: python ci/fetch_inputs.py work
-      - name: Check the story and cut it into 5-second chunks
-        run: python ci/prepare.py --story work/story.json --voice work/voice.audio --out work/prepared.json
-      - name: Measure speed and tell Telegram
+        run: python pipeline/fetch_inputs.py work
+      - name: Check the story, find word times, plan shots and chunks
+        run: python pipeline/prepare.py --story work/story.json --voice "$([ -f work/voice.audio ] && echo work/voice.audio || echo none)" --workdir work --mode "${{ inputs.test == 'true' && 'test' || 'final' }}"
+      - name: Tell Telegram the plan
         id: announce
-        run: python ci/announce.py work/prepared.json "${{ inputs.chat }}" work
+        run: python pipeline/announce.py work/prepared.json "${{ inputs.chat }}"
       - name: Stop here when the story is unusable
-        run: |
-          python -c "import json,sys; sys.exit(0 if json.load(open('work/prepared.json')).get('ok') else 1)"
-      - name: Keep the prepared files for the chunk jobs
-        uses: actions/upload-artifact@v4
+        run: python -c "import json,sys; sys.exit(0 if json.load(open('work/prepared.json')).get('ok') else 1)"
+      - uses: actions/upload-artifact@v4
         with:
           name: prepared
           path: |
             work/prepared.json
-            engine/bounce/clips/job
+            work/timeline.json
+            work/voice.wav
           retention-days: 2
 
   render:
@@ -82,13 +77,24 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: prepared
-          path: .
+          path: work
+      - name: Bundle the renderer
+        working-directory: studio
+        run: npx remotion bundle src/index.ts --out-dir=build
       - name: Draw chunk ${{ matrix.chunk }}
-        run: python ci/render_chunk.py --prepared work/prepared.json --chunk ${{ matrix.chunk }} --out work/chunks/chunk_$(printf %04d ${{ matrix.chunk }}).mp4
+        run: |
+          read A B CRF < <(python pipeline/chunk_args.py work/prepared.json ${{ matrix.chunk }})
+          cd studio
+          ok=0
+          for try in 1 2 3; do
+            if node render-chunk.mjs --timeline ../work/timeline.json --a "$A" --b "$B" --crf "$CRF" --concurrency 2 --out ../work/chunks/chunk_$(printf %04d ${{ matrix.chunk }}).mp4; then ok=1; break; fi
+            echo "attempt $try failed, retrying"; sleep 20
+          done
+          [ "$ok" = 1 ]
       - uses: actions/upload-artifact@v4
         with:
           name: chunk-${{ matrix.chunk }}
-          path: work/chunks/*.mp4
+          path: work/chunks/*
           retention-days: 2
 
   watch:
@@ -103,7 +109,7 @@ jobs:
       - name: Send 25 / 50 / 75 percent messages
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python ci/watch.py "${{ inputs.chat }}" 60
+        run: python pipeline/watch.py "${{ inputs.chat }}" 60
 
   finish:
     needs: [prepare, render]
@@ -118,20 +124,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: prepared
-          path: .
+          path: work
       - uses: actions/download-artifact@v4
         with:
           pattern: chunk-*
           path: work/chunks
           merge-multiple: true
-      - name: Join chunks, add sound
+      - name: Join the chunks and mix the sound
         id: join
-        run: python ci/join.py --prepared work/prepared.json --chunks work/chunks --music assets/music/roblox-story-bg.mp3 --out work/final.mp4
+        run: python pipeline/join.py --prepared work/prepared.json --chunks work/chunks --workdir work --out work/final.mp4
       - name: Publish and send the link
         if: ${{ steps.join.outcome == 'success' }}
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python ci/finish.py --video work/final.mp4 --chat "${{ inputs.chat }}" --job "${{ inputs.job_id }}" --minutes "${{ needs.prepare.outputs.minutes }}"
-      - name: Tell Telegram it failed
-        if: ${{ failure() }}
-        run: python ci/failed.py "${{ inputs.chat }}" "bir ya da birkaç parça çizilemedi"
+        run: python pipeline/finish.py --video work/final.mp4 --chat "${{ inputs.chat }}" --job "${{ inputs.job_id }}" --prepared work/prepared.json --chunks work/chunks
