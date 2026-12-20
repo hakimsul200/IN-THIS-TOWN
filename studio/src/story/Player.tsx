@@ -24,8 +24,9 @@ const findShot = (shots: TShot[], t: number) => {
   return lo;
 };
 /** facing that does not depend on the camera (null = faces the camera) */
-const yawNoCam = (a: ActorSpec): number | null => {
+const yawNoCam = (a: ActorSpec, where: Record<string, [number, number]>, me?: [number, number]): number | null => {
   const f = a.face;
+  if (typeof f === "string" && me && where[f]) return Math.atan2(where[f][0] - me[0], where[f][1] - me[1]);
   if (typeof f === "number") return (f * PI) / 180;
   if (f === "left") return -PI / 2;
   if (f === "right") return PI / 2;
@@ -72,12 +73,16 @@ export const Story: React.FC<{ timeline: Timeline }> = ({ timeline: tl }) => {
     focus = [p[0], p[1] + 0.3, p[2]];
   } else if (typeof fs === "string" && where[fs]) {
     const sc = tl.story.cast[fs]?.scale ?? 1;
-    focus = [where[fs][0], 0.85 * sc, where[fs][1]];
-    focusYaw = yawNoCam(shot.actors![fs]);
+    const act = shot.actors![fs].act ?? "idle";
+    // low poses: look where the body is, not where a standing head would be
+    const low = act === "lie" || act === "sleep" || act === "fall" ? 0.3 : act === "sit" ? 0.55 : act === "kneel" || act === "hide" ? 0.75 : 1;
+    const fy = ({ extreme_close: 1.45, close: 1.3, medium: 1.1 } as Record<string, number>)[shot.cam.size ?? "medium"] ?? 0.9;
+    focus = [where[fs][0], (low < 1 ? 0.45 * (low + 0.3) + 0.1 : fy) * sc, where[fs][1]];
+    focusYaw = yawNoCam(shot.actors![fs], where, where[fs]);
   } else if (actors.length) {
     const [id] = actors[0];
-    focus = [where[id][0], 0.85, where[id][1]];
-    focusYaw = yawNoCam(actors[0][1]);
+    focus = [where[id][0], 0.9, where[id][1]];
+    focusYaw = yawNoCam(actors[0][1], where, where[id]);
   }
   const cam = camAt(shot.cam, focus, focusYaw, u, t);
   const mood = shot.mood === "day" || !MOODS[shot.mood] ? moodForShot(`s${si}`, cam) : MOODS[shot.mood];

@@ -101,7 +101,11 @@ def _auto_cues(line, words, story, lang):
             if not any(x.get("id") == oid for x in base.get("objects", [])):
                 a0 = next(iter(base.get("actors", {}).values()), {})
                 x, z = _pt(a0.get("at", [0, 0]))
-                base.setdefault("objects", []).append({"id": oid, "at": [x + 0.5, 0.6, z + 0.3]})
+                top = max((p.get("pos", [0, 0, 0])[1] if len(p.get("pos", [0, 0, 0])) == 3 else 0) + (p["size"][-1] if p.get("shape") in ("cylinder", "cone") else p["size"][min(1, len(p["size"]) - 1)]) for p in o["parts"])
+                if top > 0.7:  # big things (drum kit, guitar) stand on the ground beside the actor; small ones float at hand height
+                    base.setdefault("objects", []).append({"id": oid, "at": [x + 1.3, 0, z + 0.2]})
+                else:
+                    base.setdefault("objects", []).append({"id": oid, "at": [x + 0.45, 1.3, z + 0.3]})
             base["_auto"] = True
             shots.append(base)
             break
@@ -159,6 +163,21 @@ def build_shots(story, words, total, cfg):
             ta = st[k0]; tb = st[k1] if k1 < len(st) else t1
             for q in range(k0 + 1, k1):
                 st[q] = ta + (tb - ta) * (q - k0) / (k1 - k0)
+        # drop a shot that would last under 0.4 s (an un-anchored one first); its time goes to the neighbour
+        changed = True
+        while changed and len(seq) > 1:
+            changed = False
+            bnd = st + [t1]
+            for k in range(len(seq)):
+                if bnd[k + 1] - bnd[k] < 0.4:
+                    cand = k if seq[k] not in anchor else (k + 1 if k + 1 < len(seq) and seq[k + 1] not in anchor else None)
+                    if cand is None:
+                        continue
+                    del seq[cand]; del st[cand]
+                    if cand == 0:
+                        st[0] = t0
+                    changed = True
+                    break
         bounds = st + [t1]
         for k, si_ in enumerate(seq):
             a_, b_ = bounds[k], max(bounds[k + 1], bounds[k] + 0.05)

@@ -20,6 +20,11 @@ export const camAt = (spec: CamSpec, focus: V3, focusYaw: number | null, u: numb
     az = a.az; h = a.h;
   }
   if (focusYaw !== null && !ang.startsWith("az:")) az += focusYaw;
+  // keep the camera on the viewer's side of the set (never behind a wall) unless a back view was asked for
+  if (ang !== "back" && ang !== "over_shoulder") {
+    az = Math.atan2(Math.sin(az), Math.cos(az));
+    az = Math.max(-1.35, Math.min(1.35, az));
+  }
   let d = sz.d, lift = 0, pan = 0;
   const mv = spec.move ?? "drift";
   // base drift: always on
