@@ -29,5 +29,6 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
           TOKEN_EXPIRES: ${{ vars.TOKEN_EXPIRES }}
-        run: python bot/bot.py 270
+        run: python tgbot/bot.py 270
