@@ -1,9 +1,14 @@
 {
- "offset": 0,
- "chat": null,
+ "offset": 161346482,
+ "chat": 6782014715,
  "voice": null,
  "story": null,
- "job": null,
+ "job": {
+  "id": "j261220054117",
+  "t": 1797745278.2848651,
+  "test": true,
+  "run_id": null
+ },
  "releases": {
   "video-j261217124951": {
    "seen": 1797744819.4104087
