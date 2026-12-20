@@ -1,7 +1,9 @@
 {
- "offset": 161346489,
+ "offset": 161346490,
  "chat": 6782014715,
- "voice": null,
+ "voice": {
+  "id": "BQACAgQAAxkBAANwayd_UgH8ZkMTCAFxsulTRJHlf2wAArceAAJKfThRNnE4MBrDzvQ9BA"
+ },
  "story": null,
  "job": null,
  "releases": {
