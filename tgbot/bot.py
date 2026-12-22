@@ -7,6 +7,7 @@ import html
 import os
 import sys
 import time
+import traceback
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -258,10 +259,18 @@ class Bot:
                 reg.pop(tag, None)
                 self.st.dirty = True
 
+    def safely(self, fn):
+        """housekeeping must never take the bot down; the reason is kept for /log"""
+        try:
+            fn()
+        except Exception as e:  # noqa: BLE001
+            self.st.d["last_error"] = f"{fn.__name__}: {type(e).__name__}: {e}"
+            print("error in", fn.__name__, e, file=sys.stderr)
+
     def run(self, seconds):
         end = _now() + seconds
-        self.cleanup()
-        self.babysit()
+        self.safely(self.cleanup)
+        self.safely(self.babysit)
         if self.st.dirty:
             self.st.push()
             self.st.dirty = False
@@ -269,7 +278,7 @@ class Bot:
         while _now() < end:
             if _now() - last_check > 60:
                 last_check = _now()
-                self.babysit()
+                self.safely(self.babysit)
             ups = self.tg.updates(self.t, self.st.d["offset"], wait=int(max(1, min(25, end - _now()))))
             for u in ups:
                 self.st.d["offset"] = u["update_id"] + 1
@@ -278,8 +287,11 @@ class Bot:
                     try:
                         self.on_message(u["message"])
                     except Exception as e:  # noqa: BLE001  a bad message must never stop the bot
-                        self.st.d["last_error"] = f"bot: {e}"
+                        self.st.d["last_error"] = f"bot: {type(e).__name__}: {e}\n" + traceback.format_exc()[-600:]
                         print("error:", e, file=sys.stderr)
+                        chat = (u["message"].get("chat") or {}).get("id")
+                        if chat and chat == self.st.d.get("chat"):
+                            self.say(chat, "⚠️ Komut çalışmadı. /log yaz.")
             if self.st.dirty:
                 self.st.push()
                 self.st.dirty = False

@@ -73,7 +73,7 @@ export const poseFor = (a: ActorSpec, u: number, dur: number, tg: number, camPos
     case "cheer": { const h = 0.12 * Math.abs(cyc(1.6)); p = { ...P, y: P.y + h, armL: 2.5, armR: 2.5, outL: 0.8, outR: 0.8, legL: h > 0.04 ? 0.25 : 0.05, legR: h > 0.04 ? -0.25 : -0.05, headPitch: -0.12 }; break; }
     case "jump": { const h = 0.45 * Math.sin(PI * ((u * 2) % 1)); p = { ...P, y: P.y + h, legL: 0.5, legR: -0.3, armL: 1.6, armR: 1.6, outL: 0.5, outR: 0.5 }; break; }
     case "sit": p = { ...P, y: SIT.y + 0.004, legL: PI / 2 + 0.05, legR: PI / 2 + 0.05, armL: 0.5, armR: 0.5, outL: 0.2, outR: 0.2, headPitch: 0.05 + breathe }; break;
-    case "sleep": case "lie": p = { ...P, y: 0.22, pitch: -PI / 2 + 0.05, legL: 0.0, legR: 0.0, armL: 0.0, armR: 0.0, outL: 0.25, outR: 0.25, headPitch: 0, x: x - Math.sin(yaw) * 0.7, z: z - Math.cos(yaw) * 0.7 }; break;
+    case "sleep": case "lie": p = { ...P, y: 0.3, pitch: -PI / 2 + 0.05, legL: 0.0, legR: 0.0, armL: 0.0, armR: 0.0, outL: 0.25, outR: 0.25, headPitch: 0, x: x - Math.sin(yaw) * 0.7, z: z - Math.cos(yaw) * 0.7 }; break;
     case "kneel": p = { ...P, y: P.y - 0.3, legL: 1.35, legR: 0.4, pitch: 0.1, armL: 0.6, armR: 0.6 }; break;
     case "point": p = { ...P, armR: 1.55, outR: 0.12, headYaw: -0.1, pitch: 0.0 }; break;
     case "bend": { const b = Math.sin(PI * Math.min(1, u * 1.2)); p = { ...P, pitch: 0.15 + 0.6 * b, armL: 0.7 * b + 0.1, armR: 0.7 * b + 0.1, y: P.y - 0.05 * b, legL: 0.1 + 0.2 * b, legR: -0.1 - 0.1 * b, headPitch: -0.25 * b }; break; }

@@ -58,3 +58,23 @@ export const moodForShot = (id: string, cam: Cam): MoodPreset => {
   cache.set(id, m);
   return m;
 };
+
+/** every non-day mood in the same clean game look as blockyDay: no ink outlines, no blur, soft bloom, true blacks */
+const soft = (m: MoodPreset): MoodPreset => ({
+  ...m,
+  lights: { ...m.lights, key: { ...m.lights.key, mapSize: 4096, shadowNormalBias: 0.02 } },
+  post: {
+    ...m.post,
+    outline: { ...m.post.outline, enabled: false },
+    dof: { ...m.post.dof, enabled: false },
+    bloom: { ...m.post.bloom, strength: Math.min(m.post.bloom.strength, 0.4), radiusPx: 30 },
+    grade: { ...m.post.grade, lift: "#000000", splitAmount: 0.05, sharpen: 0.35 },
+    vignette: { ...m.post.vignette, amount: 0.1, color: "#202838" },
+  },
+});
+const softCache = new Map<string, MoodPreset>();
+export const softMood = (key: string, all: Record<string, MoodPreset>): MoodPreset | null => {
+  if (!all[key]) return null;
+  if (!softCache.has(key)) softCache.set(key, soft(all[key]));
+  return softCache.get(key)!;
+};

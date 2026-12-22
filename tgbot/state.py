@@ -30,7 +30,10 @@ class State:
         """commit + push the state file (rebases on conflict); returns True when it is on the server"""
         self.save()
         def git(*a):
-            return subprocess.run(["git", *a], capture_output=True, text=True)
+            try:
+                return subprocess.run(["git", *a], capture_output=True, text=True, timeout=60, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+            except subprocess.TimeoutExpired:
+                return subprocess.CompletedProcess(a, 1, "", "timeout")
         git("config", "user.name", "github-actions[bot]")
         git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
         git("add", self.path)

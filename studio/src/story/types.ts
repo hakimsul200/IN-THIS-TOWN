@@ -37,7 +37,13 @@ export type Item = {
   [k: string]: unknown;
 };
 
-export type PlaceDef = { ground?: { type?: string; color?: string; size?: number }; mood?: Mood; items?: Item[] };
+export type PlaceDef = {
+  ground?: { type?: string; color?: string; size?: number };
+  mood?: Mood;
+  items?: Item[];
+  /** the camera never leaves this box [x0, z0, x1, z1, maxY] (rooms: keeps it inside the walls) */
+  bounds?: [number, number, number, number, number?];
+};
 export type Mood = "day" | "golden" | "dusk" | "night" | "cold" | "lamp";
 
 export type CamSpec = {
@@ -87,6 +93,7 @@ export type CaptionStyle = {
   italic: boolean;
   weight: number;
   letter_spacing_em: number;
+  uppercase?: boolean;
 };
 export type Timeline = {
   fps: number;

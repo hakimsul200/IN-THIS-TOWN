@@ -21,6 +21,7 @@ look: `skin shirt pants shoes sole hair accent` (#rrggbb) · `hairStyle`: shaggy
 `"sokak": { "mood":"golden", "ground":{"type":"grass","color":"#..."}, "items":[ ... ] }`
 - ground.type: grass sand snow dirt concrete asphalt floor carpet water stone tile mud moss (color ile ezilir)
 - mood: day golden dusk night cold lamp
+- **bounds** (odalar için): `"bounds":[x0,z0,x1,z1,maxY]` kamera bu kutunun dışına çıkmaz (duvarın arkasına/tavanın üstüne geçmez). İç mekânda `wall` parçalarıyla dört yanı ve tavanı kapat.
 - items: `{"part":"house", "pos":[x,z], "yaw":0, ...}` ya da `{"obj":"pillow","pos":[...]}`
 - **scatter**: `{"part":"tree","scatter":{"count":12,"area":[x0,z0,x1,z1],"seed":3,"scale":[0.8,1.3],"vary":{"color":["#..","#.."]},"avoid":[[x0,z0,x1,z1]]}}`
 - **row**: `{"part":"lamp","row":{"from":[x,z],"to":[x,z],"count":5,"align":true}}`

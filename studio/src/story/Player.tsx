@@ -4,9 +4,10 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { View } from "../engine/core/View";
 import { MOODS } from "../engine/core/moods";
 import { Blocky } from "../rig/Blocky";
-import { moodForShot } from "../rig/mood";
+import { moodForShot, softMood } from "../rig/mood";
 import type { V3 } from "../rig/motion";
 import { camAt } from "./cameras";
+import type { Box3 } from "./cameras";
 import { Captions, useCaptionFonts } from "./Captions";
 import { Ground, ObjectMesh, PartView, expand } from "./parts";
 import { actorPos, poseFor } from "./poses";
@@ -51,6 +52,20 @@ export const Story: React.FC<{ timeline: Timeline }> = ({ timeline: tl }) => {
   const items = React.useMemo(() => expand(place.items ?? []), [shot.place]); // eslint-disable-line react-hooks/exhaustive-deps
   const ctx = React.useMemo(() => ({ objects, seed: 7 + shot.place.length }), [shot.place]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // things the camera must never end up inside
+  const obstacles = React.useMemo<Box3[]>(() => {
+    const out: Box3[] = [];
+    for (const it of items) {
+      const p = v3(it.pos), n = (k: string, d: number) => (typeof it[k] === "number" ? (it[k] as number) : d);
+      if (it.part === "house") out.push([p[0] - n("w", 7) / 2, 0, p[2] - n("d", 6), p[0] + n("w", 7) / 2, n("h", 3.4) + 1.6, p[2]]);
+      else if (it.part === "building") out.push([p[0] - n("w", 6) / 2, 0, p[2] - n("d", n("w", 6)) / 2, p[0] + n("w", 6) / 2, n("h", 20), p[2] + n("d", n("w", 6)) / 2]);
+      else if (it.part === "car") { const sw = Math.abs(Math.round(n("yaw", 0) / 90)) % 2 === 1; out.push([p[0] - (sw ? 0.9 : 1.9), 0, p[2] - (sw ? 1.9 : 0.9), p[0] + (sw ? 0.9 : 1.9), 1.7, p[2] + (sw ? 1.9 : 0.9)]); }
+      else if (it.part === "tree") out.push([p[0] - 1.1 * n("s", 1), 0, p[2] - 1.1 * n("s", 1), p[0] + 1.1 * n("s", 1), 4.6 * n("s", 1), p[2] + 1.1 * n("s", 1)]);
+      else if (it.part === "mountain" || it.part === "hill") out.push([p[0] - n("r", 20) * 0.6, 0, p[2] - n("r", 20) * 0.6, p[0] + n("r", 20) * 0.6, n("h", n("r", 20) * 0.4), p[2] + n("r", 20) * 0.6]);
+    }
+    return out;
+  }, [items]);
+
   // actor positions first (the camera needs them), then the camera, then the real poses
   const actors = Object.entries(shot.actors ?? {}).filter(([, a]) => a.vis !== false);
   const where: Record<string, [number, number]> = {};
@@ -84,8 +99,9 @@ export const Story: React.FC<{ timeline: Timeline }> = ({ timeline: tl }) => {
     focus = [where[id][0], 0.9, where[id][1]];
     focusYaw = yawNoCam(actors[0][1], where, where[id]);
   }
-  const cam = camAt(shot.cam, focus, focusYaw, u, t);
-  const mood = shot.mood === "day" || !MOODS[shot.mood] ? moodForShot(`s${si}`, cam) : MOODS[shot.mood];
+  const onObject = typeof fs === "string" && fs.startsWith("obj:");
+  const cam = camAt(shot.cam, focus, focusYaw, u, t, place.bounds, obstacles, onObject);
+  const mood = (shot.mood !== "day" && softMood(shot.mood, MOODS)) || moodForShot(`s${si}`, cam);
 
   return (
     <AbsoluteFill style={{ background: "#6aa6f2" }}>

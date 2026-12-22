@@ -28,6 +28,11 @@ def prep(story, lang="en"):
 
 
 class Captions(unittest.TestCase):
+    def test_default_caption_is_one_word_in_the_style_of_the_reference_video(self):
+        words = align.fake_words(["Merhaba küçük kasaba"], "tr")
+        caps = tlm.build_captions(words, "tr", config("caption.json"), 3)
+        self.assertEqual([c["text"] for c in caps], ["Merhaba", "küçük", "kasaba"])
+
     def test_turkish_upper(self):
         self.assertEqual(upper("kurmuşlardı iğne ışık", "tr"), "KURMUŞLARDI İĞNE IŞIK")
         self.assertEqual(upper("it is", "en"), "IT IS")
@@ -38,7 +43,7 @@ class Captions(unittest.TestCase):
         heard = [{"w": w, "t0": i * 0.4, "t1": i * 0.4 + 0.3} for i, w in enumerate("seste poşet dedi burada da poşet yazacak".split())]
         out = align.snap_to_script(heard, lines, "tr")
         self.assertEqual([w["w"] for w in out], ["Seste", "poşet", "dedi", "burada", "da", "poşet", "yazacak"])
-        caps = tlm.build_captions(out, "tr", config("caption.json"), 4)
+        caps = tlm.build_captions(out, "tr", {**config("caption.json"), "uppercase": True, "max_words_per_caption": 3}, 4)
         self.assertTrue(all(c["text"] == c["text"].upper() for c in caps))
         self.assertNotIn("KİTAP", " ".join(c["text"] for c in caps))
 
@@ -57,7 +62,7 @@ class Captions(unittest.TestCase):
     def test_groups_break_at_punctuation_and_lines(self):
         lines = ["Hello there, my friend.", "Next line now"]
         words = align.fake_words(lines, "en")
-        caps = tlm.build_captions(words, "en", config("caption.json"), 6)
+        caps = tlm.build_captions(words, "en", {**config("caption.json"), "uppercase": True, "max_words_per_caption": 3}, 6)
         self.assertEqual(caps[0]["text"], "HELLO THERE")
         self.assertTrue(all(len(c["text"].split()) <= 3 for c in caps))
         self.assertTrue(all(b["t0"] >= a["t1"] - 1e-6 for a, b in zip(caps, caps[1:])))
@@ -248,6 +253,26 @@ class BotTests(unittest.TestCase):
         b.babysit()
         self.assertEqual(calls, [])
         self.assertEqual(len(b.tg.sent), sent)
+
+    def test_crashing_command_is_not_silent_and_housekeeping_cannot_kill_the_bot(self):
+        b = self.make()
+        b.on_message(self.msg(text="/start"))  # makes this chat the owner
+        def boom(*a, **k):
+            raise RuntimeError("boom")
+        b.cmd_status = boom
+        b.tg.updates = lambda *a, **k: ([{"update_id": 1, "message": self.msg(text="/status")}] if not getattr(b, "_once", False) and not setattr(b, "_once", True) else [])
+        b.gh.releases = boom
+        import bot as B
+        t = [B._now()]
+        B._now = lambda: t[0] if t[0] < t[0] + 0 else t[0]
+        b.safely(b.cleanup)  # releases() raises: swallowed, kept for /log
+        self.assertIn("boom", b.st.d["last_error"])
+        try:
+            b.on_message(self.msg(text="/status"))
+        except RuntimeError:
+            pass
+        else:
+            self.fail("the handler error should surface to run()")
 
     def test_start_message_is_one_short_line(self):
         b = self.make()

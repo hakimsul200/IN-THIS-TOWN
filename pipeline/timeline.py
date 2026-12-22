@@ -224,5 +224,6 @@ def build_captions(words, lang, cap, total):
         t1 = groups[i + 1][0]["t0"] if i + 1 < len(groups) else g[-1]["t1"] + 0.25
         t1 = min(t1, g[-1]["t1"] + 0.6)  # do not hang over a long pause
         t1 = max(t1, t0 + 0.12)
-        caps.append({"t0": round(t0, 3), "t1": round(t1, 3), "text": upper(" ".join(x["w"] for x in g), lang)})
+        text = " ".join(x["w"] for x in g)
+        caps.append({"t0": round(t0, 3), "t1": round(t1, 3), "text": upper(text, lang) if cap.get("uppercase", True) else text})
     return caps
