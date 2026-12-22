@@ -3,12 +3,7 @@
  "chat": 6782014715,
  "voice": null,
  "story": null,
- "job": {
-  "id": "j261222062801",
-  "t": 1797920882.5111275,
-  "test": false,
-  "run_id": 50990497380
- },
+ "job": null,
  "releases": {
   "video-j261222043907": {
    "seen": 1797915573.6307452
